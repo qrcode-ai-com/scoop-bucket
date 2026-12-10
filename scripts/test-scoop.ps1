@@ -8,9 +8,9 @@ if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
 
 $package = 'qrcode-barcode-scanner'
 $scoopCommit = 'e6aa3b366bdee8ed138c1e0f7b85192ebdd35d0f' # Scoop v0.6.0
-$scannerCommit = '0fe9f1c52ace92fc9eee086ee62adbae98a4abd3' # Scanner v0.12.3
+$scannerCommit = 'fd5df49c1a10168c867a337c5834b57b718274f0' # Scanner v0.13.0
 # The engine commit that supplies the destination acceptance driver and its truth case.
-$contractCommit = 'de3fa34764e891d167ebc55d01f3761d1289050a'
+$contractCommit = 'fd5df49c1a10168c867a337c5834b57b718274f0'
 $fixtureHash = 'c636e8d56df483ff1ec06dbe9b5bcba226c579f8fc1c3d10c4ccf4e100762ec8'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $manifestPath = "bucket/$package.json"
