@@ -82,6 +82,12 @@ try {
         [ordered]@{ profile = $profile; detections = $found }
     }
 
+    # The command of the README, with the output it shows.
+    $shown = (qrscan $fixture | ConvertFrom-Json).detections | ForEach-Object { $_.symbology + ' ' + $_.content.text }
+    if (($shown -join "`n") -cne "qr_code https://qrc-ai.com/76xMa`ncode128 STOCK-4827") {
+        throw "The README command printed $($shown -join ', ')."
+    }
+
     # The acceptance check every destination shares (engine repository,
     # distribution/acceptance/README.md): the same fixture and profiles, judged by the engine's
     # driver, written as one receipt in the common format.
@@ -105,6 +111,24 @@ try {
     & python $driver @acceptanceArguments | Out-Null
 } finally {
     Pop-Location
+}
+
+# Scoop's own updater must write the newest release into a copy of the manifest, with the hash
+# that the release publishes.
+$updated = Join-Path $work 'updated'
+New-Item -ItemType Directory -Path $updated -Force | Out-Null
+Copy-Item -LiteralPath $manifestFile -Destination $updated
+& (Join-Path $core 'bin/checkver.ps1') -App $package -Dir $updated -ForceUpdate -ThrowError
+$next = Get-Content -LiteralPath (Join-Path $updated "$package.json") -Raw | ConvertFrom-Json
+$latest = (Invoke-WebRequest -Uri 'https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/releases/latest' -Method Head).BaseResponse.RequestMessage.RequestUri.Segments[-1]
+if ("v$($next.version)" -cne $latest) { throw "The updater wrote $($next.version), and the newest release is $latest." }
+$archive = "qrcode-barcode-scanner-cli-$($next.version)-x86_64-pc-windows-msvc"
+$sums = Join-Path $work 'SHA256SUMS'
+Invoke-WebRequest -Uri "https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/releases/download/$latest/qrcode-barcode-scanner-cli-$($next.version)-SHA256SUMS" -OutFile $sums
+$target = $next.architecture.'64bit'
+if ($target.url -cnotlike "*/$latest/$archive.zip" -or $target.extract_dir -cne $archive -or
+    (Get-Content -LiteralPath $sums) -cnotcontains "$($target.hash)  $archive.zip") {
+    throw "The updater wrote $($target | ConvertTo-Json -Compress)."
 }
 
 & $scoop uninstall $package
