@@ -8,7 +8,7 @@ if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
 
 $package = 'qrcode-barcode-scanner'
 $scoopCommit = 'e6aa3b366bdee8ed138c1e0f7b85192ebdd35d0f' # Scoop v0.6.0
-$scannerCommit = 'fd5df49c1a10168c867a337c5834b57b718274f0' # Scanner v0.13.0
+$scannerCommit = '2cf442052d9c0da247a7e80f6f87db4a28c0314a' # Scanner v0.14.0
 # The engine commit that supplies the destination acceptance driver and its truth case.
 $contractCommit = 'fd5df49c1a10168c867a337c5834b57b718274f0'
 $fixtureHash = 'c636e8d56df483ff1ec06dbe9b5bcba226c579f8fc1c3d10c4ccf4e100762ec8'
