@@ -18,37 +18,68 @@ Install [Scoop](https://scoop.sh/) and Git, then run these commands in PowerShel
 ```powershell
 scoop bucket add qrcode-ai https://github.com/qrcode-ai-com/scoop-bucket
 scoop install qrcode-ai/qrcode-barcode-scanner
-curl.exe -fL -o label.png https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/v0.14.1/fixtures/symbology/mixed-code128-qr.png
-(qrscan label.png | ConvertFrom-Json).detections | ForEach-Object { $_.symbology + ' ' + $_.content.text }
+curl.exe -fLO https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/scenes/parcel.jpg
+(qrscan parcel.jpg | ConvertFrom-Json).detections | ForEach-Object { ConvertTo-Json -Compress @($_.symbology, $_.content.text) }
 ```
 
-This label holds a QR code and a Code 128 barcode, and one scan returns both:
+The parcel carries a QR code and a Code 128 barcode, and one scan returns both:
 
 ```text
-qr_code https://qrc-ai.com/76xMa
-code128 STOCK-4827
+["qr_code","https://qrc-ai.com/76xMa"]
+["code128","STOCK-4827"]
 ```
 
-`qrscan` exits with 0 when it found a code, 1 when it found none and 2 when it could not read the image. The image stays on your computer.
-
-`qrscan label.png` alone prints the full JSON report. Put quotes around a path that holds spaces.
+The photo stays on your computer. `qrscan parcel.jpg` alone prints the full JSON report, with the place of each code in the picture. `qrscan --pretty parcel.jpg` prints a short summary for a person. `ConvertTo-Json` escapes any control character a code may hold. Put quotes around a path that holds spaces.
 
 <p align="center">
   <a href="https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust#examples">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/brand/examples-mixed-dark.png?v=385593c1c18d">
-      <img src="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/brand/examples-mixed-light.png?v=7f958679adcc" alt="A QR code and a Code 128 barcode in the fixture image, each outlined where the engine measured it" width="100%">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/brand/examples-mixed-dark.png?v=f17e7cda09dd">
+      <img src="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/brand/examples-mixed-light.png?v=8f49f18f6114" alt="A yellow parcel with a blue QR code and a Code 128 barcode, each outlined where the scanner measured it, next to the two values it read: https://qrc-ai.com/76xMa and STOCK-4827" width="100%">
     </picture>
   </a>
 </p>
+
+## More pictures to try
+
+One picture can hold many codes. This market table holds five, in five formats:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/scenes/market.jpg" alt="A leaf green market table seen from above with limes, basil, asparagus, a lettuce and a radish around five codes: a barcode on a lime sticker, a QR code on a pesto tag, a Data Matrix on a red basil card, and a second barcode and an Aztec code on a receipt" width="100%">
+</p>
+
+```powershell
+curl.exe -fLO https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/scenes/market.jpg
+(qrscan --budget-ms 0 market.jpg | ConvertFrom-Json).detections | ForEach-Object { ConvertTo-Json -Compress @($_.symbology, $_.content.text) }
+```
+
+```text
+["qr_code","https://qrcode-ai.com"]
+["data_matrix","CRATE-07"]
+["aztec","PAID 14.50"]
+["ean13","2400612002405"]
+["code128","48120612"]
+```
+
+`--budget-ms 0` removes the time limit of a scan, which helps with a picture full of codes. For sharp pictures, `--profile fast` answers sooner.
+
+A picture without a code returns an empty list, `"detections":[]`. A script can rely on `$LASTEXITCODE`:
+
+| Exit code | Meaning |
+|---|---|
+| 0 | At least one code was read |
+| 1 | The picture was read, and no code was found |
+| 2 | The picture could not be opened or decoded |
+
+The [command line tutorial](https://qrcode-ai-com.gitbook.io/qrcode-barcode-scanner/tutorials/command-line) goes further, with a PowerShell script that turns a folder of photos into a CSV file.
 
 ## How it works
 
 <!-- qrcode-ai-readme-media:v1 -->
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/qrcode-ai-com/.github/main/profile/assets/how-cli-dark.gif?v=5b861170b5d2">
-    <img src="https://raw.githubusercontent.com/qrcode-ai-com/.github/main/profile/assets/how-cli-light.gif?v=a700b1da82fb" alt="How qrscan works, in three steps: install qrscan, pass an image file, and read the JSON report" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/qrcode-ai-com/.github/main/profile/assets/how-cli-dark.gif?v=73594459f354">
+    <img src="https://raw.githubusercontent.com/qrcode-ai-com/.github/main/profile/assets/how-cli-light.gif?v=cd526b481a8d" alt="qrscan in three steps: install it, pass the photo of a yellow parcel, and read the QR code and the barcode in the terminal" width="100%">
   </picture>
 </p>
 <!-- /qrcode-ai-readme-media:v1 -->
@@ -61,9 +92,19 @@ scoop uninstall qrcode-barcode-scanner
 scoop bucket rm qrcode-ai
 ```
 
-The [bucket workflow](https://github.com/qrcode-ai-com/scoop-bucket/actions/workflows/windows-consumer.yml) installs the package on Windows, scans the label in the `fast`, `frame` and `full` profiles and removes it. The manifest pins the SHA-256 of the Windows archive of the [scanner release](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/releases).
+The [bucket workflow](https://github.com/qrcode-ai-com/scoop-bucket/actions/workflows/windows-consumer.yml) installs the package on Windows, scans a test label in the `fast`, `frame` and `full` profiles and removes it. The manifest pins the SHA-256 of the Windows archive of the [scanner release](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/releases), and the [changelog](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/blob/main/CHANGELOG.md) says what each version changes.
 
-Report a scanning problem in the [scanner repository](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/issues), and a Scoop problem in this one.
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `Couldn't find manifest for 'qrcode-barcode-scanner'` | Add the bucket first, with the `scoop bucket add` line above. |
+| `Git is required for buckets` | Run `scoop install git`, then add the bucket again. |
+| `scoop update` finds nothing new after a release | Run `scoop update` alone first, which refreshes the buckets. |
+| `Hash check failed!` | The download is incomplete. Run `scoop cache rm qrcode-barcode-scanner`, then install again. |
+| `"detections":[]` for a picture that shows a code | Crop closer, use a sharper photo, and read [why a code does not scan](https://qrcode-ai-com.gitbook.io/qrcode-barcode-scanner/fix-a-code/code-not-scanning). |
+
+Report a scanning problem in the [scanner repository](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/issues), and a Scoop problem [in this one](https://github.com/qrcode-ai-com/scoop-bucket/issues).
 
 ## What it reads
 
@@ -73,8 +114,8 @@ come back in one report, each with its format and its decoded value.
 <p align="center">
   <a href="https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust#supported-formats">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/brand/formats-dark.gif?v=92fa0e8084df">
-      <img src="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/brand/formats-light.gif?v=bdfe5fc5f9b3" alt="The code families the engine reads: QR codes, matrix and stacked codes such as Data Matrix, retail barcodes such as EAN-13, and other linear barcodes such as Code 128" width="100%">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/brand/formats-dark.gif?v=5ff78a54fe52">
+      <img src="https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/brand/formats-light.gif?v=e1461b6e7066" alt="The code families the engine reads: QR codes, matrix and stacked codes such as Data Matrix, retail barcodes such as EAN-13, and other linear barcodes such as Code 128" width="100%">
     </picture>
   </a>
 </p>
@@ -90,7 +131,7 @@ The engine's [supported formats](https://github.com/qrcode-ai-com/qrcode-barcode
 
 ## Learn more, or try it in a browser
 
-The [QR code scanner command line guide](https://qrcode-ai.com/en-US/qr-code-scanner/cli) and the [barcode scanner command line guide](https://qrcode-ai.com/en-US/barcode-scanner/cli) explain every option and every field of the report.
+The [QR code scanner command line guide](https://qrcode-ai.com/en-US/qr-code-scanner/cli) and the [barcode scanner command line guide](https://qrcode-ai.com/en-US/barcode-scanner/cli) explain every option and every field of the report. The [free guide](https://qrcode-ai-com.gitbook.io/qrcode-barcode-scanner) adds step-by-step tutorials and one page for each code format, with pictures.
 
 To read one code without installing anything, open the [QR code scanner](https://qrcode-ai.com/en-US/qr-code-scanner) or the [barcode scanner](https://qrcode-ai.com/en-US/barcode-scanner) in a browser. On a phone, use the [QR code scanner app](https://qrcode-ai.com/en-US/qr-code-scanner/app) or the [barcode scanner app](https://qrcode-ai.com/en-US/barcode-scanner/app).
 
