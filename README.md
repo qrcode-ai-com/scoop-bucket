@@ -18,7 +18,7 @@ Install [Scoop](https://scoop.sh/) and Git, then run these commands in PowerShel
 ```powershell
 scoop bucket add qrcode-ai https://github.com/qrcode-ai-com/scoop-bucket
 scoop install qrcode-ai/qrcode-barcode-scanner
-curl.exe -fL -o label.png https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/v0.14.0/fixtures/symbology/mixed-code128-qr.png
+curl.exe -fL -o label.png https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/v0.14.1/fixtures/symbology/mixed-code128-qr.png
 (qrscan label.png | ConvertFrom-Json).detections | ForEach-Object { $_.symbology + ' ' + $_.content.text }
 ```
 
