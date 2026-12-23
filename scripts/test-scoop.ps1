@@ -12,9 +12,10 @@ $scannerCommit = '9c880467ba37e8e412cfe37b1b14d7f9f5bf4d6a' # Scanner v0.14.1
 # The engine commit that supplies the destination acceptance driver and its truth case.
 $contractCommit = 'fd5df49c1a10168c867a337c5834b57b718274f0'
 $fixtureHash = 'c636e8d56df483ff1ec06dbe9b5bcba226c579f8fc1c3d10c4ccf4e100762ec8'
-# The photo of the README, at a commit of the scanner repository that holds it.
+# The photos of the README, at a commit of the scanner repository that holds them.
 $photoCommit = '3afc022f735a65b6e09a0715da98b2a68b74b597'
-$photoHash = 'a249b539957cd94385bb4e6d8ad1213590dc89d7964a4047801fe5ee90e59072'
+$parcelHash = 'a249b539957cd94385bb4e6d8ad1213590dc89d7964a4047801fe5ee90e59072'
+$marketHash = '25454e8bcda64ee018c14d00f3bc64f20448bcfd85d5044c3c6774666042c5b6'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $manifestPath = "bucket/$package.json"
 $manifestFile = Join-Path $root $manifestPath
@@ -85,17 +86,24 @@ try {
         [ordered]@{ profile = $profile; detections = $found }
     }
 
-    # The command of the README, on the photo it downloads, with the output it shows. Scoop runs in
-    # PowerShell 7 and in Windows PowerShell 5.1, so both print it.
-    $photo = 'parcel.jpg'
-    Invoke-WebRequest -Uri "https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/$photoCommit/docs/assets/scenes/$photo" -OutFile $photo
-    if ((Get-FileHash -LiteralPath $photo -Algorithm SHA256).Hash -ine $photoHash) { throw 'Parcel photo SHA-256 mismatch.' }
-    $command = '(qrscan parcel.jpg | ConvertFrom-Json).detections | ForEach-Object { ConvertTo-Json -Compress @($_.symbology, $_.content.text) }'
-    if (!(Get-Content -LiteralPath (Join-Path $root 'README.md') -Raw).Contains($command)) { throw 'The README shows another command.' }
-    $expected = '["qr_code","https://qrc-ai.com/76xMa"]', '["code128","STOCK-4827"]'
-    foreach ($shell in 'pwsh', 'powershell') {
-        $shown = @(& $shell -NoProfile -NonInteractive -Command $command)
-        if (($shown -join "`n") -cne ($expected -join "`n")) { throw "The README command printed $($shown -join ', ') in $shell." }
+    # The two commands of the README, on the photos they download, with the output it shows. Scoop runs
+    # in PowerShell 7 and in Windows PowerShell 5.1, so both print it.
+    $list = ' | ConvertFrom-Json).detections | ForEach-Object { ConvertTo-Json -Compress @($_.symbology, $_.content.text) }'
+    $examples = @(
+        @{ photo = 'market.jpg'; hash = $marketHash; command = '(qrscan --budget-ms 0 market.jpg' + $list
+            expected = '["qr_code","https://qrcode-ai.com"]', '["data_matrix","CRATE-07"]', '["aztec","PAID 14.50"]', '["ean13","2400612002405"]', '["code128","48120612"]' },
+        @{ photo = 'parcel.jpg'; hash = $parcelHash; command = '(qrscan parcel.jpg' + $list
+            expected = '["qr_code","https://qrc-ai.com/76xMa"]', '["code128","STOCK-4827"]' })
+    $readme = Get-Content -LiteralPath (Join-Path $root 'README.md') -Raw
+    foreach ($example in $examples) {
+        $photo = $example.photo
+        Invoke-WebRequest -Uri "https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/$photoCommit/docs/assets/scenes/$photo" -OutFile $photo
+        if ((Get-FileHash -LiteralPath $photo -Algorithm SHA256).Hash -ine $example.hash) { throw "$photo SHA-256 mismatch." }
+        if (!$readme.Contains($example.command)) { throw "The README shows another command for $photo." }
+        foreach ($shell in 'pwsh', 'powershell') {
+            $shown = @(& $shell -NoProfile -NonInteractive -Command $example.command)
+            if (($shown -join "`n") -cne ($example.expected -join "`n")) { throw "The README command printed $($shown -join ', ') in $shell." }
+        }
     }
 
     # The acceptance check every destination shares (engine repository,
