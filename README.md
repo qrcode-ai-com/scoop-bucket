@@ -130,7 +130,7 @@ come back in one report, each with its format and its decoded value.
 | QR | QR Code, Micro QR, rectangular Micro QR (rMQR) |
 | Matrix and stacked | Data Matrix, Aztec, PDF417, MaxiCode |
 | Retail | EAN-13, EAN-8, UPC-A, UPC-E |
-| Other linear | Code 128, Code 39, Code 93, Codabar, ITF, GS1 DataBar, GS1 DataBar Expanded, Telepen |
+| Other linear | Code 128, Code 39, Code 93, Codabar, ITF, GS1 DataBar, GS1 DataBar Limited, GS1 DataBar Expanded, Telepen |
 
 The engine's [supported formats](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust#supported-formats) section states the known limits.
 
