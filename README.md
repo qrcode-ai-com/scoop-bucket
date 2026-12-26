@@ -19,20 +19,22 @@ Install [Scoop](https://scoop.sh/) and Git, then run these commands in PowerShel
 scoop bucket add qrcode-ai https://github.com/qrcode-ai-com/scoop-bucket
 scoop install qrcode-ai/qrcode-barcode-scanner
 curl.exe -fLO https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/scenes/market.jpg
-(qrscan --budget-ms 0 market.jpg | ConvertFrom-Json).detections | ForEach-Object { ConvertTo-Json -Compress @($_.symbology, $_.content.text) }
+qrscan market.jpg --plain --budget-ms 0
 ```
 
 This photo of a market table holds five codes, in five formats. One scan returns them all:
 
 ```text
-["qr_code","https://qrcode-ai.com"]
-["data_matrix","CRATE-07"]
-["aztec","PAID 14.50"]
-["ean13","2400612002405"]
-["code128","48120612"]
+qr_code	https://qrcode-ai.com
+data_matrix	CRATE-07
+aztec	PAID 14.50
+ean13	2400612002405
+code128	48120612
 ```
 
-The photo stays on your computer. `qrscan market.jpg` alone prints the full JSON report, with the place of each code in the picture. `qrscan --pretty market.jpg` prints a short summary for a person. `ConvertTo-Json` escapes any control character a code may hold. Put quotes around a path that holds spaces.
+`--plain` prints one line for each code: its format, a tab and its text. It escapes any control character a code may hold. The photo stays on your computer. Put quotes around a path that holds spaces.
+
+Without `--plain`, `qrscan market.jpg` prints the whole report as JSON, with the place of each code in the picture. `qrscan --pretty market.jpg` prints a short summary for a person. In PowerShell, `ConvertFrom-Json` turns that report into objects.
 
 <p align="center">
   <a href="https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust#examples">
@@ -58,17 +60,17 @@ A shipping label often carries two codes, one for a phone and one for the wareho
 
 ```powershell
 curl.exe -fLO https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/scenes/parcel.jpg
-(qrscan parcel.jpg | ConvertFrom-Json).detections | ForEach-Object { ConvertTo-Json -Compress @($_.symbology, $_.content.text) }
+qrscan parcel.jpg --plain
 ```
 
 ```text
-["qr_code","https://qrc-ai.com/76xMa"]
-["code128","STOCK-4827"]
+qr_code	https://qrc-ai.com/76xMa
+code128	STOCK-4827
 ```
 
 In the first command, `--budget-ms 0` removes the time limit of a scan, which helps with a picture full of codes. For sharp pictures, `--profile fast` answers sooner.
 
-A picture without a code returns an empty list, `"detections":[]`. A script can rely on `$LASTEXITCODE`:
+For a picture without a code, `--plain` says `no code found`, and the report holds an empty list, `"detections":[]`. A script can rely on `$LASTEXITCODE`:
 
 | Exit code | Meaning |
 |---|---|
@@ -221,4 +223,4 @@ Maintained by **Thibaut Mélen & Nicolas Cella** for **QR Code AI**, a product o
 
 The files of this bucket use the [MIT License](LICENSE). Copyright Thibaut Mélen & Nicolas Cella, QR Code AI and SuperNovae Studio.
 
-The scanner itself is licensed `MIT AND Apache-2.0`: MIT for the project's own code, Apache-2.0 for the GS1 tables and the reader code it retains. The [licensing guide](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/blob/main/LICENSING.md) explains it. The archive holds the license texts, the GS1 `NOTICE` and the third-party notices.
+The scanner itself is licensed `MIT AND Apache-2.0 AND ISC`: MIT for the project's own code, Apache-2.0 for the GS1 tables and the reader code derived from rxing, ISC for the parts of the QR code search that come from quirc. The [licensing guide](https://github.com/qrcode-ai-com/qrcode-barcode-scanner-rust/blob/main/LICENSING.md) explains it. The archive holds the license texts, the GS1 `NOTICE` and the third-party notices.
