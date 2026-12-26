@@ -88,18 +88,18 @@ try {
 
     # The two commands of the README, on the photos they download, with the output it shows. Scoop runs
     # in PowerShell 7 and in Windows PowerShell 5.1, so both print it.
-    $list = ' | ConvertFrom-Json).detections | ForEach-Object { ConvertTo-Json -Compress @($_.symbology, $_.content.text) }'
     $examples = @(
-        @{ photo = 'market.jpg'; hash = $marketHash; command = '(qrscan --budget-ms 0 market.jpg' + $list
-            expected = '["qr_code","https://qrcode-ai.com"]', '["data_matrix","CRATE-07"]', '["aztec","PAID 14.50"]', '["ean13","2400612002405"]', '["code128","48120612"]' },
-        @{ photo = 'parcel.jpg'; hash = $parcelHash; command = '(qrscan parcel.jpg' + $list
-            expected = '["qr_code","https://qrc-ai.com/76xMa"]', '["code128","STOCK-4827"]' })
+        @{ photo = 'market.jpg'; hash = $marketHash; command = 'qrscan market.jpg --plain --budget-ms 0'
+            expected = "qr_code`thttps://qrcode-ai.com", "data_matrix`tCRATE-07", "aztec`tPAID 14.50", "ean13`t2400612002405", "code128`t48120612" },
+        @{ photo = 'parcel.jpg'; hash = $parcelHash; command = 'qrscan parcel.jpg --plain'
+            expected = "qr_code`thttps://qrc-ai.com/76xMa", "code128`tSTOCK-4827" })
     $readme = Get-Content -LiteralPath (Join-Path $root 'README.md') -Raw
     foreach ($example in $examples) {
         $photo = $example.photo
         Invoke-WebRequest -Uri "https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/$photoCommit/docs/assets/scenes/$photo" -OutFile $photo
         if ((Get-FileHash -LiteralPath $photo -Algorithm SHA256).Hash -ine $example.hash) { throw "$photo SHA-256 mismatch." }
         if (!$readme.Contains($example.command)) { throw "The README shows another command for $photo." }
+        if (!$readme.Replace("`r", '').Contains($example.expected -join "`n")) { throw "The README shows another output for $photo." }
         foreach ($shell in 'pwsh', 'powershell') {
             $shown = @(& $shell -NoProfile -NonInteractive -Command $example.command)
             if (($shown -join "`n") -cne ($example.expected -join "`n")) { throw "The README command printed $($shown -join ', ') in $shell." }
