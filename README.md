@@ -45,6 +45,10 @@ Without `--plain`, `qrscan market.jpg` prints the whole report as JSON, with the
   </a>
 </p>
 
+This film shows the same `qrscan` on Linux, installed with Snap instead of Scoop, reading a photo with five codes. It lasts 32 seconds: [watch it on YouTube](https://www.youtube.com/watch?v=xjEwnzV0dQE), with captions in 40 languages.
+
+[![Film: qrscan reads the QR code, the two barcodes, the Data Matrix and the Aztec code of a market table with one command](https://raw.githubusercontent.com/qrcode-ai-com/qrcode-barcode-scanner-rust/main/docs/assets/films/qrscan.jpg?v=e34ad55f0ae9)](https://www.youtube.com/watch?v=xjEwnzV0dQE)
+
 ## More pictures to try
 
 A shipping label often carries two codes, one for a phone and one for the warehouse:
